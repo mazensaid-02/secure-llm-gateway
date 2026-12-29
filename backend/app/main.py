@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI
+from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -10,8 +10,10 @@ from backend.app.core.exceptions import (
     unexpected_exception_handler,
     validation_exception_handler,
 )
+from backend.app.core.logging_config import configure_logging
 
 settings = get_settings()
+configure_logging(settings.log_level)
 
 app = FastAPI(
     title=settings.app_name,
