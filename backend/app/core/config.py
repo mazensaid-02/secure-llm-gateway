@@ -1,4 +1,5 @@
-﻿from functools import lru_cache
+﻿
+from functools import lru_cache
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,9 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+
+    vllm_base_url: str = "http://localhost:8000"
+    vllm_model: str
 
 
 @lru_cache

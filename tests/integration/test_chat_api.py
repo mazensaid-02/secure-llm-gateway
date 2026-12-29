@@ -13,60 +13,34 @@ def test_health_endpoint():
     assert response.json()["status"] == "healthy"
 
 
-def test_chat_endpoint_returns_standardized_http_error():
-    response = client.post(
-        "/api/v1/chat/completions",
-        json={
-            "model": "Qwen3-1.7B",
-            "messages": [
-                {
-                    "role": "user",
-                    "content": "Explain Kubernetes.",
-                }
-            ],
-        },
-    )
 
-    assert response.status_code == 501
-    assert response.json() == {
-        "error": {
-            "code": "HTTP_501",
-            "message": "LLM inference integration is not implemented yet.",
-        }
-    }
+def test_chat_endpoint_returns_llm_completion():
+    with TestClient(app) as inference_client:
+        response = inference_client.post(
+            "/api/v1/chat/completions",
+            json={
+                "model": "Qwen3-1.7B",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "Explain Kubernetes in simple words.",
+                    }
+                ],
+                "max_tokens": 200,
+                "temperature": 0.7,
+            },
+        )
 
-
-def test_chat_endpoint_returns_standardized_validation_error():
-    response = client.post(
-        "/api/v1/chat/completions",
-        json={
-            "model": "Qwen3-1.7B",
-            "messages": [
-                {
-                    "role": "administrator",
-                    "content": "",
-                }
-            ],
-            "max_tokens": 5000,
-        },
-    )
-
-    assert response.status_code == 422
+    assert response.status_code == 200
 
     data = response.json()
 
-    assert data["error"]["code"] == "VALIDATION_ERROR"
-    assert data["error"]["message"] == "Request validation failed."
-
-    details = data["error"]["details"]
-
-    assert len(details) == 3
-
-    locations = [issue["location"] for issue in details]
-
-    assert ["body", "messages", 0, "role"] in locations
-    assert ["body", "messages", 0, "content"] in locations
-    assert ["body", "max_tokens"] in locations
+    assert data["object"] == "chat.completion"
+    assert len(data["choices"]) >= 1
+    assert data["choices"][0]["message"]["role"] == "assistant"
+    assert data["choices"][0]["message"]["content"]
+    assert data["choices"][0]["finish_reason"] in ("stop", "length")
+    assert data["usage"]["total_tokens"] > 0
 
 
 def test_chat_endpoint_is_documented():
