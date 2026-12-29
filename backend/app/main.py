@@ -1,16 +1,15 @@
+﻿from fastapi import FastAPI
 
-from fastapi import FastAPI
+from backend.app.api.routes.health import router as health_router
+from backend.app.core.config import get_settings
+
+settings = get_settings()
 
 app = FastAPI(
-    title="Secure LLM Gateway",
+    title=settings.app_name,
+    version=settings.app_version,
     description="A secure API gateway for LLM inference.",
-    version="0.1.0",
+    debug=settings.debug,
 )
 
-
-@app.get("/health", tags=["Health"])
-async def health_check():
-    return {
-        "status": "healthy",
-        "service": "secure-llm-gateway",
-    }
+app.include_router(health_router)
