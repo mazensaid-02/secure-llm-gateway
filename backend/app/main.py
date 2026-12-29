@@ -1,8 +1,15 @@
 ﻿from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.routes.v1.router import router as v1_router
 from backend.app.core.config import get_settings
+from backend.app.core.exceptions import (
+    http_exception_handler,
+    unexpected_exception_handler,
+    validation_exception_handler,
+)
 
 settings = get_settings()
 
@@ -11,6 +18,21 @@ app = FastAPI(
     version=settings.app_version,
     description="A secure API gateway for LLM inference.",
     debug=settings.debug,
+)
+
+app.add_exception_handler(
+    StarletteHTTPException,
+    http_exception_handler,
+)
+
+app.add_exception_handler(
+    RequestValidationError,
+    validation_exception_handler,
+)
+
+app.add_exception_handler(
+    Exception,
+    unexpected_exception_handler,
 )
 
 app.include_router(health_router)

@@ -13,7 +13,7 @@ def test_health_endpoint():
     assert response.json()["status"] == "healthy"
 
 
-def test_chat_endpoint_returns_501():
+def test_chat_endpoint_returns_standardized_http_error():
     response = client.post(
         "/api/v1/chat/completions",
         json={
@@ -28,12 +28,15 @@ def test_chat_endpoint_returns_501():
     )
 
     assert response.status_code == 501
-    assert response.json()["detail"] == (
-        "LLM inference integration is not implemented yet."
-    )
+    assert response.json() == {
+        "error": {
+            "code": "HTTP_501",
+            "message": "LLM inference integration is not implemented yet.",
+        }
+    }
 
 
-def test_chat_endpoint_rejects_invalid_request():
+def test_chat_endpoint_returns_standardized_validation_error():
     response = client.post(
         "/api/v1/chat/completions",
         json={
@@ -49,6 +52,21 @@ def test_chat_endpoint_rejects_invalid_request():
     )
 
     assert response.status_code == 422
+
+    data = response.json()
+
+    assert data["error"]["code"] == "VALIDATION_ERROR"
+    assert data["error"]["message"] == "Request validation failed."
+
+    details = data["error"]["details"]
+
+    assert len(details) == 3
+
+    locations = [issue["location"] for issue in details]
+
+    assert ["body", "messages", 0, "role"] in locations
+    assert ["body", "messages", 0, "content"] in locations
+    assert ["body", "max_tokens"] in locations
 
 
 def test_chat_endpoint_is_documented():
