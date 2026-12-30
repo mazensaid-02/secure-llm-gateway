@@ -1,14 +1,15 @@
-
 import logging
+from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from backend.app.api.dependencies import get_current_client
 from backend.app.clients.llm_client import LLMClient
 from backend.app.core.config import get_settings
+from backend.app.db.models import Client
 from backend.app.schemas.chat import ChatCompletionRequest
 from backend.app.schemas.chat_responses import ChatCompletionResponse
-
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
@@ -26,6 +27,7 @@ settings = get_settings()
 async def create_chat_completion(
     http_request: Request,
     chat_request: ChatCompletionRequest,
+    current_client: Annotated[Client, Depends(get_current_client)],
 ) -> ChatCompletionResponse:
 
     llm_client: LLMClient = http_request.app.state.llm_client

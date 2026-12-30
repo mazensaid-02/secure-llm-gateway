@@ -5,10 +5,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from backend.app.api.dependencies import get_current_client
 from backend.app.api.routes.v1.chat import router
 from backend.app.clients.llm_client import LLMClient
 from backend.app.core.exceptions import http_exception_handler
-
+from backend.app.db.models import Client
 
 @asynccontextmanager
 async def lifespan_for_test(app: FastAPI):
@@ -40,6 +41,9 @@ def test_unavailable_llm_returns_502():
     )
 
     test_app.include_router(router, prefix="/api/v1")
+    test_app.dependency_overrides[get_current_client] = (
+        lambda: Client(id=1, name="llm-error-test", is_active=True)
+)
 
     with TestClient(test_app) as client:
         response = client.post(
@@ -93,6 +97,9 @@ def test_llm_timeout_returns_504():
     )
 
     test_app.include_router(router, prefix="/api/v1")
+    test_app.dependency_overrides[get_current_client] = (
+        lambda: Client(id=1, name="llm-error-test", is_active=True)
+    )
 
     with TestClient(test_app) as client:
         response = client.post(
