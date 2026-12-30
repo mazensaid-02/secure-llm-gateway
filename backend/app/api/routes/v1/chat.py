@@ -3,11 +3,13 @@ from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.orm import Session
 
 from backend.app.api.dependencies import get_current_client
 from backend.app.clients.llm_client import LLMClient
 from backend.app.core.config import get_settings
-from backend.app.db.models import Client
+from backend.app.db.database import get_db
+from backend.app.db.models import Client, UsageRecord
 from backend.app.schemas.chat import ChatCompletionRequest
 from backend.app.schemas.chat_responses import ChatCompletionResponse
 
@@ -29,6 +31,7 @@ async def create_chat_completion(
     http_request: Request,
     chat_request: ChatCompletionRequest,
     current_client: Annotated[Client, Depends(get_current_client)],
+    db: Annotated[Session, Depends(get_db)],
 ) -> ChatCompletionResponse:
 
     llm_client: LLMClient = http_request.app.state.llm_client
@@ -114,7 +117,26 @@ async def create_chat_completion(
                 detail="The inference service is unavailable.",
             ) from exc
 
-        return ChatCompletionResponse.model_validate(result)
+        response = ChatCompletionResponse.model_validate(result)
+
+        usage_record = UsageRecord(
+            client_id=current_client.id,
+            model=response.model,
+            prompt_tokens=response.usage.prompt_tokens,
+            completion_tokens=response.usage.completion_tokens,
+            total_tokens=response.usage.total_tokens,
+        )
+
+        db.add(usage_record)
+
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+            logger.exception("Failed to save usage record")
+            raise
+
+        return response
 
     finally:
         client_limiters.concurrency.release()

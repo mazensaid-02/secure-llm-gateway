@@ -67,3 +67,46 @@ class APIKey(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+
+class UsageRecord(Base):
+    __tablename__ = "usage_records"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    client_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("clients.id"),
+        nullable=False,
+        index=True,
+    )
+
+    model: Mapped[str] = mapped_column(
+        String(512),
+        nullable=False,
+    )
+
+    prompt_tokens: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    completion_tokens: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    total_tokens: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        server_default=func.now(),
+        nullable=False,
+    )
