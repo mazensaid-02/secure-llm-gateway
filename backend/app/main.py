@@ -5,7 +5,7 @@ import httpx
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
-
+from backend.app.services.rate_limiter import RateLimiterRegistry
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.routes.v1.router import router as v1_router
 from backend.app.clients.llm_client import LLMClient
@@ -30,8 +30,9 @@ async def lifespan(app: FastAPI):
 
         app.state.llm_client = LLMClient(http_client)
 
-        yield
+        app.state.rate_limiter_registry = RateLimiterRegistry(settings)
 
+        yield
 
 app = FastAPI(
     title=settings.app_name,

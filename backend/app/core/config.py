@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     mysql_database: str = "secure_llm_gateway"
     mysql_user: str = "secure_llm_user"
     mysql_password: str
+    rate_limit_requests_per_minute: int = 60
+    rate_limit_tokens_per_minute: int = 100_000
+    rate_limit_max_concurrent_requests: int = 2
 
 
 @lru_cache

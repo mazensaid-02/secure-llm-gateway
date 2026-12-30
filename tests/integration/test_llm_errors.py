@@ -5,6 +5,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from backend.app.core.config import get_settings
+from backend.app.services.rate_limiter import RateLimiterRegistry
 from backend.app.api.dependencies import get_current_client
 from backend.app.api.routes.v1.chat import router
 from backend.app.clients.llm_client import LLMClient
@@ -28,6 +30,7 @@ async def lifespan_for_test(app: FastAPI):
     ) as http_client:
 
         app.state.llm_client = LLMClient(http_client)
+        app.state.rate_limiter_registry = RateLimiterRegistry(get_settings())
 
         yield
 
@@ -84,6 +87,7 @@ async def lifespan_for_timeout_test(app: FastAPI):
     ) as http_client:
 
         app.state.llm_client = LLMClient(http_client)
+        app.state.rate_limiter_registry = RateLimiterRegistry(get_settings())
 
         yield
 
