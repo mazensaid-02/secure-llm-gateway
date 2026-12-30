@@ -24,6 +24,11 @@ class Settings(BaseSettings):
 
     vllm_base_url: str = "http://localhost:8000"
     vllm_model: str
+    mysql_host: str = "127.0.0.1"
+    mysql_port: int = 3307
+    mysql_database: str = "secure_llm_gateway"
+    mysql_user: str = "secure_llm_user"
+    mysql_password: str
 
 
 @lru_cache
