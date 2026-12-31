@@ -1,0 +1,36 @@
+
+# Use an official lightweight Python image
+FROM python:3.13-slim
+
+# Prevent Python from writing bytecode files
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Ensure Python output is sent directly to the terminal
+ENV PYTHONUNBUFFERED=1
+
+# Set the working directory
+WORKDIR /app
+
+# Create a non-root application user
+RUN addgroup --system app && adduser --system --ingroup app app
+
+# Install Python dependencies
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
+
+# Copy application source code
+COPY backend/ ./backend/
+
+# Set ownership
+RUN chown -R app:app /app
+
+# Run as non-root user
+USER app
+
+# Expose the application port
+EXPOSE 8000
+
+# Start FastAPI application
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

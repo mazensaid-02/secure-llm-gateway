@@ -6,8 +6,8 @@ services:
     restart: unless-stopped
 
     environment:
-      MYSQL_DATABASE: secure_llm_gateway
-      MYSQL_USER: secure_llm_user
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
 
@@ -23,6 +23,43 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: secure-llm-gateway:dev
+    container_name: secure-llm-gateway
+    restart: unless-stopped
+
+    environment:
+      APP_NAME: ${APP_NAME}
+      APP_VERSION: ${APP_VERSION}
+      ENVIRONMENT: ${ENVIRONMENT}
+      DEBUG: ${DEBUG}
+      API_V1_PREFIX: ${API_V1_PREFIX}
+      LOG_LEVEL: ${LOG_LEVEL}
+
+      VLLM_BASE_URL: ${VLLM_BASE_URL}
+      VLLM_MODEL: ${VLLM_MODEL}
+
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+
+      RATE_LIMIT_REQUESTS_PER_MINUTE: ${RATE_LIMIT_REQUESTS_PER_MINUTE}
+      RATE_LIMIT_TOKENS_PER_MINUTE: ${RATE_LIMIT_TOKENS_PER_MINUTE}
+      RATE_LIMIT_MAX_CONCURRENT_REQUESTS: ${RATE_LIMIT_MAX_CONCURRENT_REQUESTS}
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    depends_on:
+      mysql:
+        condition: service_healthy
 
 volumes:
   mysql_data:
