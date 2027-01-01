@@ -23,6 +23,7 @@ jobs:
   ci:
     name: Reusable DevSecOps Pipeline
     uses: mazensaid-02/reusable-devsecops-cicd/.github/workflows/ci.yml@main
+
     with:
       language: python
       python_version: "3.13"
@@ -35,9 +36,20 @@ jobs:
 
       run_container: true
       run_supply_chain: true
-      run_publish: false
+
+      # Publish only from the main branch
+      run_publish: ${{ github.ref == 'refs/heads/main' }}
 
       container_context: "."
       dockerfile: "Dockerfile"
       image_name: "secure-llm-gateway:ci"
       artifact_name: "secure-llm-gateway-image"
+
+      # Docker Hub configuration
+      registry: "docker.io"
+      registry_image_name: "mazensaid/secure-llm-gateway"
+      image_tag: "latest"
+
+    secrets:
+      registry_username: ${{ secrets.DOCKERHUB_USERNAME }}
+      registry_password: ${{ secrets.DOCKERHUB_TOKEN }}
