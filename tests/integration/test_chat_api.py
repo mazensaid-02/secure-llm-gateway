@@ -8,6 +8,41 @@ from backend.app.main import app
 client = TestClient(app)
 
 
+class FakeLLMClient:
+    async def count_chat_tokens(
+        self,
+        messages: list[dict[str, str]],
+        model: str,
+    ) -> int:
+        return 10
+
+    async def create_chat_completion(
+        self,
+        payload: dict,
+    ) -> dict:
+        return {
+            "id": "chatcmpl-test-123",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": payload["model"],
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": "Kubernetes manages containerized applications.",
+                    },
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {
+                "prompt_tokens": 10,
+                "completion_tokens": 12,
+                "total_tokens": 22,
+            },
+        }
+
+
 def test_health_endpoint():
     response = client.get("/health")
 
@@ -34,6 +69,8 @@ def test_chat_endpoint_returns_llm_completion(db_session: Session):
     db_session.commit()
 
     with TestClient(app) as inference_client:
+        inference_client.app.state.llm_client = FakeLLMClient()
+
         response = inference_client.post(
             "/api/v1/chat/completions",
             headers={
@@ -57,11 +94,11 @@ def test_chat_endpoint_returns_llm_completion(db_session: Session):
     data = response.json()
 
     assert data["object"] == "chat.completion"
-    assert len(data["choices"]) >= 1
+    assert len(data["choices"]) == 1
     assert data["choices"][0]["message"]["role"] == "assistant"
     assert data["choices"][0]["message"]["content"]
-    assert data["choices"][0]["finish_reason"] in ("stop", "length")
-    assert data["usage"]["total_tokens"] > 0
+    assert data["choices"][0]["finish_reason"] == "stop"
+    assert data["usage"]["total_tokens"] == 22
 
 
 def test_chat_endpoint_is_documented():
