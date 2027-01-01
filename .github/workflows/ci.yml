@@ -1,0 +1,42 @@
+
+name: Secure LLM Gateway CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+  id-token: write
+  attestations: write
+
+jobs:
+  ci:
+    name: Reusable DevSecOps Pipeline
+    uses: mazensaid-02/reusable-devsecops-cicd/.github/workflows/ci.yml@main
+    with:
+      language: python
+      working_directory: "."
+
+      run_quality: true
+      run_tests: true
+      run_security: true
+      run_build: true
+
+      run_container: true
+      run_supply_chain: true
+      run_publish: false
+
+      container_context: "."
+      dockerfile: "Dockerfile"
+      image_name: "secure-llm-gateway:ci"
+      artifact_name: "secure-llm-gateway-image"
