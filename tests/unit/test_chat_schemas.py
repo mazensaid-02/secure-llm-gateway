@@ -2,8 +2,8 @@
 from pydantic import ValidationError
 
 from backend.app.schemas.chat import (
-    ChatMessage,
     ChatCompletionRequest,
+    ChatMessage,
 )
 
 

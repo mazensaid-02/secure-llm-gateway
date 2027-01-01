@@ -9,7 +9,6 @@ from backend.app.core.security import hash_api_key, verify_api_key
 from backend.app.db.database import get_db
 from backend.app.db.models import APIKey, Client
 
-
 bearer_scheme = HTTPBearer(auto_error=False)
 
 

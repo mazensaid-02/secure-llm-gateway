@@ -1,11 +1,12 @@
 
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from threading import Event, Lock
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-import asyncio
-from concurrent.futures import ThreadPoolExecutor
-from threading import Event, Lock
+
 from backend.app.api.dependencies import get_current_client
 from backend.app.api.routes.v1.chat import router
 from backend.app.core.config import get_settings

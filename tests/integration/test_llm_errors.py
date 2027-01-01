@@ -5,13 +5,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.app.core.config import get_settings
-from backend.app.services.rate_limiter import RateLimiterRegistry
 from backend.app.api.dependencies import get_current_client
 from backend.app.api.routes.v1.chat import router
 from backend.app.clients.llm_client import LLMClient
+from backend.app.core.config import get_settings
 from backend.app.core.exceptions import http_exception_handler
 from backend.app.db.models import Client
+from backend.app.services.rate_limiter import RateLimiterRegistry
+
 
 @asynccontextmanager
 async def lifespan_for_test(app: FastAPI):
