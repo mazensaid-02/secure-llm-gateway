@@ -1,3 +1,4 @@
+
 from contextlib import asynccontextmanager
 
 import httpx
@@ -18,6 +19,13 @@ from backend.app.services.rate_limiter import RateLimiterRegistry
 async def lifespan_for_test(app: FastAPI):
 
     def simulate_connection_error(request: httpx.Request):
+        if request.url.path == "/tokenize":
+            return httpx.Response(
+                200,
+                json={"count": 10},
+                request=request,
+            )
+
         raise httpx.ConnectError(
             "Connection refused",
             request=request,
@@ -47,7 +55,7 @@ def test_unavailable_llm_returns_502():
     test_app.include_router(router, prefix="/api/v1")
     test_app.dependency_overrides[get_current_client] = (
         lambda: Client(id=1, name="llm-error-test", is_active=True)
-)
+    )
 
     with TestClient(test_app) as client:
         response = client.post(
@@ -71,10 +79,19 @@ def test_unavailable_llm_returns_502():
             "message": "The inference service is unavailable.",
         }
     }
+
+
 @asynccontextmanager
 async def lifespan_for_timeout_test(app: FastAPI):
 
     def simulate_timeout(request: httpx.Request):
+        if request.url.path == "/tokenize":
+            return httpx.Response(
+                200,
+                json={"count": 10},
+                request=request,
+            )
+
         raise httpx.ReadTimeout(
             "The inference service did not respond in time",
             request=request,
