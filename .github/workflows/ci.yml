@@ -25,6 +25,7 @@ jobs:
     uses: mazensaid-02/reusable-devsecops-cicd/.github/workflows/ci.yml@main
     with:
       language: python
+      python_version: "3.13"
       working_directory: "."
 
       run_quality: true
