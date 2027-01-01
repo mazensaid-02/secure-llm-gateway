@@ -17,7 +17,7 @@ RUN addgroup --system app && adduser --system --ingroup app app
 # Install Python dependencies
 COPY requirements.txt .
 
-RUN pip install --no-cache-dir --upgrade pip \
+RUN pip install --no-cache-dir --upgrade pip "setuptools>=78.1.1" \
     && pip install --no-cache-dir -r requirements.txt
 
 # Copy application source code
