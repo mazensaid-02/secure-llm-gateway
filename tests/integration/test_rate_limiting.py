@@ -1,4 +1,3 @@
-
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -10,11 +9,31 @@ from fastapi.testclient import TestClient
 from backend.app.api.dependencies import get_current_client
 from backend.app.api.routes.v1.chat import router
 from backend.app.core.config import get_settings
+from backend.app.db.database import get_db
 from backend.app.db.models import Client
 from backend.app.services.rate_limiter import RateLimiterRegistry
 
 
+class FakeDBSession:
+    def add(self, record):
+        pass
+
+    def commit(self):
+        pass
+
+
+def override_get_db():
+    yield FakeDBSession()
+
+
 class FakeLLMClient:
+    async def count_chat_tokens(
+        self,
+        messages: list[dict[str, str]],
+        model: str,
+    ) -> int:
+        return 10
+
     async def create_chat_completion(self, payload: dict) -> dict:
         return {
             "id": "test-completion",
@@ -38,6 +57,7 @@ class FakeLLMClient:
             },
         }
 
+
 class SlowFakeLLMClient(FakeLLMClient):
     def __init__(self):
         self.active_requests = 0
@@ -52,14 +72,13 @@ class SlowFakeLLMClient(FakeLLMClient):
                 self.two_requests_started.set()
 
         try:
-            # Keep both inference requests busy temporarily.
             await asyncio.sleep(1.5)
-
             return await super().create_chat_completion(payload)
 
         finally:
             with self.lock:
                 self.active_requests -= 1
+
 
 @asynccontextmanager
 async def lifespan_for_test(app: FastAPI):
@@ -73,6 +92,7 @@ async def lifespan_for_test(app: FastAPI):
     app.state.rate_limiter_registry = RateLimiterRegistry(test_settings)
 
     yield
+
 
 @asynccontextmanager
 async def concurrency_lifespan(app: FastAPI):
@@ -88,6 +108,7 @@ async def concurrency_lifespan(app: FastAPI):
 
     yield
 
+
 def test_request_rate_limit_returns_429():
     test_app = FastAPI(lifespan=lifespan_for_test)
 
@@ -96,6 +117,7 @@ def test_request_rate_limit_returns_429():
     test_app.dependency_overrides[get_current_client] = (
         lambda: Client(id=1, name="rate-limit-test", is_active=True)
     )
+    test_app.dependency_overrides[get_db] = override_get_db
 
     with TestClient(test_app) as client:
         first_response = client.post(
@@ -127,6 +149,8 @@ def test_request_rate_limit_returns_429():
     assert first_response.status_code == 200
     assert second_response.status_code == 429
     assert second_response.json()["detail"] == "Request rate limit exceeded."
+
+
 def test_concurrency_limit_returns_429():
     test_app = FastAPI(lifespan=concurrency_lifespan)
 
@@ -135,6 +159,7 @@ def test_concurrency_limit_returns_429():
     test_app.dependency_overrides[get_current_client] = (
         lambda: Client(id=1, name="concurrency-test", is_active=True)
     )
+    test_app.dependency_overrides[get_db] = override_get_db
 
     request_body = {
         "model": "Qwen3-1.7B",
@@ -146,10 +171,10 @@ def test_concurrency_limit_returns_429():
         ],
     }
 
-    with TestClient(test_app) as client:
-        fake_llm = None
-
-        with ThreadPoolExecutor(max_workers=2) as executor:
+    with (
+        TestClient(test_app) as client,
+        ThreadPoolExecutor(max_workers=2) as executor,
+    ):
             first = executor.submit(
                 client.post,
                 "/api/v1/chat/completions",
